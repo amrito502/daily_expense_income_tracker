@@ -1,0 +1,1070 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>দৈনিক আয়-ব্যয়ের হিসাব | Hisab Khata</title>
+  <!-- Tailwind CSS for modern, responsive styling -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['"Hind Siliguri"', '"Inter"', 'sans-serif'],
+            num: ['"Inter"', 'sans-serif']
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    body {
+      font-family: 'Hind Siliguri', 'Inter', sans-serif;
+    }
+    .font-num {
+      font-family: 'Inter', sans-serif;
+      font-variant-numeric: tabular-nums;
+    }
+    /* Custom subtle scrollbar */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: transparent;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #cbd5e1;
+      border-radius: 9999px;
+    }
+    .dark ::-webkit-scrollbar-thumb {
+      background: #475569;
+    }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-800 dark:bg-slate-950 dark:text-slate-100 min-h-screen transition-colors duration-200">
+
+  <!-- Toast Notification Container -->
+  <div id="toast-container" class="fixed top-4 right-4 z-50 flex flex-col gap-2 max-w-sm w-full pointer-events-none px-4 sm:px-0"></div>
+
+  <!-- Custom Confirmation Modal (Replaces native confirm) -->
+  <div id="confirm-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/60 backdrop-blur-sm p-4">
+    <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl max-w-sm w-full p-6 shadow-2xl transform transition-all">
+      <div class="flex items-center gap-3 text-rose-600 dark:text-rose-400 mb-3">
+        <svg class="w-6 h-6 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/>
+        </svg>
+        <h3 id="confirm-title" class="text-lg font-bold text-slate-900 dark:text-white">নিশ্চিত করুন</h3>
+      </div>
+      <p id="confirm-message" class="text-sm text-slate-600 dark:text-slate-300 mb-6 leading-relaxed">আপনি কি নিশ্চিতভাবে এটি মুছে ফেলতে চান?</p>
+      <div class="flex justify-end gap-3">
+        <button id="confirm-cancel-btn" class="px-4 py-2 rounded-xl text-sm font-medium bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 transition">বাতিল</button>
+        <button id="confirm-ok-btn" class="px-4 py-2 rounded-xl text-sm font-medium bg-rose-600 hover:bg-rose-700 text-white shadow-sm transition">মুছে ফেলুন</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ========================================================= -->
+  <!-- 1. AUTHENTICATION VIEW (LOGIN / REGISTER)                 -->
+  <!-- ========================================================= -->
+  <div id="auth-view" class="min-h-screen flex flex-col justify-center items-center p-4">
+    <div class="w-full max-w-md">
+      <!-- App Brand Header -->
+      <div class="text-center mb-8">
+        <div class="inline-flex items-center justify-center w-16 h-16 rounded-2xl bg-emerald-600 text-white shadow-lg shadow-emerald-600/20 mb-4">
+          <svg class="w-9 h-9" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/>
+          </svg>
+        </div>
+        <h1 class="text-3xl font-bold tracking-tight text-slate-900 dark:text-white">হিসাব খাতা</h1>
+        <p class="text-slate-500 dark:text-slate-400 mt-1 text-sm">আপনার দৈনিক আয় ও ব্যয়ের সহজ ও নিরাপদ ডিজিটাল খাতা</p>
+      </div>
+
+      <!-- Auth Card -->
+      <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-xl p-6 sm:p-8">
+        <!-- Tab Switcher -->
+        <div class="grid grid-cols-2 p-1 bg-slate-100 dark:bg-slate-800 rounded-xl mb-6">
+          <button type="button" id="tab-login" onclick="switchAuthTab('login')" class="py-2.5 text-sm font-semibold rounded-lg bg-white dark:bg-slate-900 text-emerald-600 dark:text-emerald-400 shadow-sm transition">
+            লগইন (Login)
+          </button>
+          <button type="button" id="tab-register" onclick="switchAuthTab('register')" class="py-2.5 text-sm font-semibold rounded-lg text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white transition">
+            নতুন অ্যাকাউন্ট
+          </button>
+        </div>
+
+        <!-- Login Form -->
+        <form id="login-form" onsubmit="handleLogin(event)" class="space-y-4">
+          <div>
+            <label class="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1">ইউজারনেম বা ইমেইল</label>
+            <input type="text" id="login-username" required placeholder="যেমন: rahim123" class="w-full px-4 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/50 focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 outline-none transition" />
+          </div>
+          <div>
+            <label class="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1">পাসওয়ার্ড</label>
+            <input type="password" id="login-password" required placeholder="••••••••" class="w-full px-4 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/50 focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 outline-none transition" />
+          </div>
+          <button type="submit" class="w-full py-3 px-4 bg-emerald-600 hover:bg-emerald-700 text-white font-semibold rounded-xl shadow-md shadow-emerald-600/20 transition cursor-pointer">
+            প্রবেশ করুন
+          </button>
+        </form>
+
+        <!-- Register Form (Hidden by default) -->
+        <form id="register-form" onsubmit="handleRegister(event)" class="space-y-4 hidden">
+          <div>
+            <label class="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1">আপনার পুরো নাম</label>
+            <input type="text" id="reg-name" required placeholder="যেমন: আব্দুর রহিম" class="w-full px-4 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/50 focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 outline-none transition" />
+          </div>
+          <div>
+            <label class="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1">ইউজারনেম (লগইনের জন্য)</label>
+            <input type="text" id="reg-username" required placeholder="যেমন: rahim123" class="w-full px-4 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/50 focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 outline-none transition" />
+          </div>
+          <div>
+            <label class="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1">পাসওয়ার্ড</label>
+            <input type="password" id="reg-password" required minlength="4" placeholder="কমপক্ষে ৪ অক্ষর" class="w-full px-4 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/50 focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 outline-none transition" />
+          </div>
+          <button type="submit" class="w-full py-3 px-4 bg-emerald-600 hover:bg-emerald-700 text-white font-semibold rounded-xl shadow-md shadow-emerald-600/20 transition cursor-pointer">
+            অ্যাকাউন্ট তৈরি করুন
+          </button>
+        </form>
+
+        <!-- Instant Demo Account Login -->
+        <div class="mt-6 pt-5 border-t border-slate-200 dark:border-slate-800">
+          <button type="button" onclick="loginWithDemoAccount()" class="w-full py-2.5 px-4 bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 text-sm font-medium rounded-xl flex items-center justify-center gap-2 transition cursor-pointer">
+            <svg class="w-4 h-4 text-emerald-600 dark:text-emerald-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"/>
+            </svg>
+            ১-ক্লিকে ডেমো অ্যাকাউন্ট দেখুন (Demo Mode)
+          </button>
+          <p class="text-xs text-center text-slate-400 dark:text-slate-500 mt-3">
+            সকল তথ্য আপনার ব্রাউজারের LocalStorage-এ সম্পূর্ণ নিরাপদে সংরক্ষিত থাকে।
+          </p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ========================================================= -->
+  <!-- 2. MAIN DASHBOARD APPLICATION VIEW                        -->
+  <!-- ========================================================= -->
+  <div id="app-view" class="hidden min-h-screen flex flex-col">
+    <!-- Top Sticky Navigation Bar -->
+    <header class="sticky top-0 z-30 bg-white/90 dark:bg-slate-900/90 backdrop-blur-md border-b border-slate-200 dark:border-slate-800">
+      <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-4">
+        <!-- Brand Logo -->
+        <div class="flex items-center gap-3">
+          <div class="w-10 h-10 rounded-xl bg-emerald-600 text-white flex items-center justify-center shadow-sm">
+            <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/>
+            </svg>
+          </div>
+          <div>
+            <span class="font-bold text-lg text-slate-900 dark:text-white leading-none block">হিসাব খাতা</span>
+            <span id="header-user-greeting" class="text-xs text-slate-500 dark:text-slate-400">স্বাগতম!</span>
+          </div>
+        </div>
+
+        <!-- Right Controls: Theme Toggle, Backup Menu, Logout -->
+        <div class="flex items-center gap-2 sm:gap-3">
+          <!-- Dark/Light Theme Button -->
+          <button type="button" onclick="toggleTheme()" title="থিম পরিবর্তন করুন" class="p-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-600 dark:text-slate-300 transition cursor-pointer">
+            <svg id="theme-icon-sun" class="w-5 h-5 hidden dark:block" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z"/>
+            </svg>
+            <svg id="theme-icon-moon" class="w-5 h-5 block dark:hidden" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z"/>
+            </svg>
+          </button>
+
+          <!-- Logout Button -->
+          <button type="button" onclick="handleLogout()" class="flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-rose-50 hover:bg-rose-100 dark:bg-rose-950/50 dark:hover:bg-rose-900/60 text-rose-600 dark:text-rose-400 text-sm font-semibold transition cursor-pointer">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1"/>
+            </svg>
+            <span class="hidden sm:inline">লগআউট</span>
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <!-- Main Content Container -->
+    <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8 space-y-6">
+      
+      <!-- Summary Cards (Balance, Income, Expense) -->
+      <section class="grid grid-cols-1 md:grid-cols-3 gap-4 sm:gap-6">
+        <!-- Current Balance Card -->
+        <div class="bg-gradient-to-br from-slate-900 to-slate-800 dark:from-emerald-950 dark:to-slate-900 text-white rounded-2xl p-6 shadow-lg border border-slate-800 dark:border-emerald-800/40 relative overflow-hidden">
+          <div class="relative z-10">
+            <div class="flex items-center justify-between text-slate-300 text-sm font-medium mb-2">
+              <span>বর্তমান ব্যালেন্স (Balance)</span>
+              <span class="p-2 bg-white/10 rounded-lg">
+                <svg class="w-5 h-5 text-emerald-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 10h18M7 15h1m4 0h1m-7 4h12a3 3 0 003-3V8a3 3 0 00-3-3H6a3 3 0 00-3 3v8a3 3 0 003 3z"/>
+                </svg>
+              </span>
+            </div>
+            <div id="summary-balance" class="text-3xl sm:text-4xl font-bold font-num tracking-tight mt-1">৳ 0.00</div>
+            <p id="summary-period-label" class="text-xs text-slate-400 mt-2">সর্বমোট হিসাব অনুযায়ী</p>
+          </div>
+        </div>
+
+        <!-- Total Income Card -->
+        <div class="bg-white dark:bg-slate-900 rounded-2xl p-6 shadow-sm border border-slate-200 dark:border-slate-800">
+          <div class="flex items-center justify-between text-slate-500 dark:text-slate-400 text-sm font-medium mb-2">
+            <span>মোট আয় (Total Income)</span>
+            <span class="p-2 bg-emerald-50 dark:bg-emerald-950/60 text-emerald-600 dark:text-emerald-400 rounded-lg">
+              <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 11l5-5m0 0l5 5m-5-5v12"/>
+              </svg>
+            </span>
+          </div>
+          <div id="summary-income" class="text-2xl sm:text-3xl font-bold font-num text-emerald-600 dark:text-emerald-400 mt-1">৳ 0.00</div>
+          <p id="summary-income-count" class="text-xs text-slate-400 mt-2">০ টি আয়ের এন্ট্রি</p>
+        </div>
+
+        <!-- Total Expense Card -->
+        <div class="bg-white dark:bg-slate-900 rounded-2xl p-6 shadow-sm border border-slate-200 dark:border-slate-800">
+          <div class="flex items-center justify-between text-slate-500 dark:text-slate-400 text-sm font-medium mb-2">
+            <span>মোট ব্যয় (Total Expense)</span>
+            <span class="p-2 bg-rose-50 dark:bg-rose-950/60 text-rose-600 dark:text-rose-400 rounded-lg">
+              <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 13l-5 5m0 0l-5-5m5 5V6"/>
+              </svg>
+            </span>
+          </div>
+          <div id="summary-expense" class="text-2xl sm:text-3xl font-bold font-num text-rose-600 dark:text-rose-400 mt-1">৳ 0.00</div>
+          <p id="summary-expense-count" class="text-xs text-slate-400 mt-2">০ টি ব্যয়ের এন্ট্রি</p>
+        </div>
+      </section>
+
+      <!-- Main Workspace Grid: Left (Form + Analytics + Backup) & Right (Transactions History) -->
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+        
+        <!-- LEFT COLUMN (5 cols on desktop) -->
+        <div class="lg:col-span-5 space-y-6">
+          
+          <!-- Add Transaction Card -->
+          <div class="bg-white dark:bg-slate-900 rounded-2xl p-6 shadow-sm border border-slate-200 dark:border-slate-800">
+            <h2 class="text-lg font-bold text-slate-900 dark:text-white mb-4 flex items-center gap-2">
+              <span class="w-2 h-6 bg-emerald-500 rounded-full"></span>
+              নতুন হিসাব যোগ করুন
+            </h2>
+
+            <form id="transaction-form" onsubmit="handleAddTransaction(event)" class="space-y-4">
+              <!-- Type Selector (Income vs Expense) -->
+              <div class="grid grid-cols-2 gap-2 p-1 bg-slate-100 dark:bg-slate-800 rounded-xl">
+                <label class="cursor-pointer">
+                  <input type="radio" name="tx-type" value="expense" checked onchange="updateCategoryOptions()" class="peer sr-only" />
+                  <div class="py-2.5 text-center text-sm font-semibold rounded-lg text-slate-600 dark:text-slate-400 peer-checked:bg-rose-600 peer-checked:text-white shadow-sm transition">
+                    - ব্যয় (Expense)
+                  </div>
+                </label>
+                <label class="cursor-pointer">
+                  <input type="radio" name="tx-type" value="income" onchange="updateCategoryOptions()" class="peer sr-only" />
+                  <div class="py-2.5 text-center text-sm font-semibold rounded-lg text-slate-600 dark:text-slate-400 peer-checked:bg-emerald-600 peer-checked:text-white shadow-sm transition">
+                    + আয় (Income)
+                  </div>
+                </label>
+              </div>
+
+              <!-- Description / Title -->
+              <div>
+                <label class="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1">বিবরণ (Title)</label>
+                <input type="text" id="tx-title" required placeholder="যেমন: দুপুরের খাবার, অফিস বেতন, বাজার..." class="w-full px-4 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/50 focus:ring-2 focus:ring-emerald-500 outline-none transition" />
+              </div>
+
+              <!-- Amount & Date Row -->
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label class="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1">টাকার পরিমাণ (৳)</label>
+                  <input type="number" id="tx-amount" required min="0.01" step="any" placeholder="0.00" class="w-full px-4 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/50 font-num focus:ring-2 focus:ring-emerald-500 outline-none transition" />
+                </div>
+                <div>
+                  <label class="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1">তারিখ</label>
+                  <input type="date" id="tx-date" required class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/50 font-num text-sm focus:ring-2 focus:ring-emerald-500 outline-none transition" />
+                </div>
+              </div>
+
+              <!-- Category -->
+              <div>
+                <label class="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1">ক্যাটাগরি</label>
+                <select id="tx-category" class="w-full px-4 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/50 focus:ring-2 focus:ring-emerald-500 outline-none transition">
+                  <!-- Populated dynamically via JS -->
+                </select>
+              </div>
+
+              <button type="submit" class="w-full py-3 px-4 bg-slate-900 hover:bg-slate-800 dark:bg-emerald-600 dark:hover:bg-emerald-700 text-white font-semibold rounded-xl shadow-md transition flex items-center justify-center gap-2 cursor-pointer">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/>
+                </svg>
+                হিসাব সংরক্ষণ করুন
+              </button>
+            </form>
+          </div>
+
+          <!-- Category Expense Breakdown Analytics Card -->
+          <div class="bg-white dark:bg-slate-900 rounded-2xl p-6 shadow-sm border border-slate-200 dark:border-slate-800">
+            <div class="flex items-center justify-between mb-4">
+              <h2 class="text-lg font-bold text-slate-900 dark:text-white flex items-center gap-2">
+                <span class="w-2 h-6 bg-indigo-500 rounded-full"></span>
+                খাতভিত্তিক ব্যয়ের বিশ্লেষণ
+              </h2>
+              <span class="text-xs font-medium px-2.5 py-1 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400">Expense %</span>
+            </div>
+            <div id="analytics-container" class="space-y-3.5">
+              <!-- Dynamic progress bars injected here -->
+            </div>
+          </div>
+
+          <!-- Local Database Backup & Restore Card -->
+          <div class="bg-white dark:bg-slate-900 rounded-2xl p-6 shadow-sm border border-slate-200 dark:border-slate-800">
+            <h2 class="text-base font-bold text-slate-900 dark:text-white mb-1 flex items-center gap-2">
+              <svg class="w-5 h-5 text-amber-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 7v10c0 2.21 3.582 4 8 4s8-1.79 8-4V7M4 7c0 2.21 3.582 4 8 4s8-1.79 8-4M4 7c0-2.21 3.582-4 8-4s8 1.79 8 4m0 5c0 2.21-3.582 4-8 4s-8-1.79-8-4"/>
+              </svg>
+              ডাটা ব্যাকআপ ও রিস্টোর
+            </h2>
+            <p class="text-xs text-slate-500 dark:text-slate-400 mb-4 leading-relaxed">
+              যেহেতু ডাটা ব্রাউজারে সেভ থাকে, তাই নিরাপদ রাখতে নিয়মিত ব্যাকআপ ডাউনলোড করে রাখুন।
+            </p>
+            <div class="grid grid-cols-3 gap-2">
+              <button type="button" onclick="exportCSV()" class="py-2 px-3 rounded-xl bg-emerald-50 hover:bg-emerald-100 dark:bg-emerald-950/60 dark:hover:bg-emerald-900/60 text-emerald-700 dark:text-emerald-300 text-xs font-semibold flex flex-col items-center justify-center gap-1 transition cursor-pointer">
+                <span>Excel / CSV</span>
+                <span class="text-[10px] opacity-75">ডাউনলোড</span>
+              </button>
+              <button type="button" onclick="exportJSON()" class="py-2 px-3 rounded-xl bg-indigo-50 hover:bg-indigo-100 dark:bg-indigo-950/60 dark:hover:bg-indigo-900/60 text-indigo-700 dark:text-indigo-300 text-xs font-semibold flex flex-col items-center justify-center gap-1 transition cursor-pointer">
+                <span>JSON ব্যাকআপ</span>
+                <span class="text-[10px] opacity-75">ডাউনলোড</span>
+              </button>
+              <label class="py-2 px-3 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 text-xs font-semibold flex flex-col items-center justify-center gap-1 transition cursor-pointer text-center">
+                <span>রিস্টোর JSON</span>
+                <span class="text-[10px] opacity-75">ফাইল আপলোড</span>
+                <input type="file" id="import-json-input" accept=".json" onchange="importJSON(event)" class="hidden" />
+              </label>
+            </div>
+          </div>
+
+        </div>
+
+        <!-- RIGHT COLUMN: TRANSACTIONS LIST & FILTERS (7 cols on desktop) -->
+        <div class="lg:col-span-7 bg-white dark:bg-slate-900 rounded-2xl p-6 shadow-sm border border-slate-200 dark:border-slate-800">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-5">
+            <h2 class="text-lg font-bold text-slate-900 dark:text-white flex items-center gap-2">
+              <span class="w-2 h-6 bg-amber-500 rounded-full"></span>
+              লেনদেনের তালিকা (History)
+            </h2>
+            <span id="filtered-count-badge" class="text-xs font-medium px-3 py-1 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 self-start sm:self-auto">
+              মোট ০ টি লেনদেন
+            </span>
+          </div>
+
+          <!-- Search & Filter Controls -->
+          <div class="grid grid-cols-1 sm:grid-cols-12 gap-3 mb-5">
+            <!-- Search Input -->
+            <div class="sm:col-span-5 relative">
+              <input type="text" id="filter-search" oninput="renderDashboard()" placeholder="বিবরণ বা ক্যাটাগরি খুঁজুন..." class="w-full pl-9 pr-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/50 text-sm focus:ring-2 focus:ring-emerald-500 outline-none" />
+              <svg class="w-4 h-4 text-slate-400 absolute left-3 top-2.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/>
+              </svg>
+            </div>
+
+            <!-- Type Filter -->
+            <div class="sm:col-span-3">
+              <select id="filter-type" onchange="renderDashboard()" class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/50 text-sm focus:ring-2 focus:ring-emerald-500 outline-none">
+                <option value="all">সকল ধরন</option>
+                <option value="income">শুধু আয় (+)</option>
+                <option value="expense">শুধু ব্যয় (-)</option>
+              </select>
+            </div>
+
+            <!-- Month Filter -->
+            <div class="sm:col-span-4">
+              <input type="month" id="filter-month" onchange="renderDashboard()" title="মাস অনুযায়ী ফিল্টার করুন" class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/50 text-sm font-num focus:ring-2 focus:ring-emerald-500 outline-none" />
+            </div>
+          </div>
+
+          <!-- Active Filter Reset Hint -->
+          <div id="filter-reset-bar" class="hidden items-center justify-between bg-amber-50 dark:bg-amber-950/40 text-amber-800 dark:text-amber-300 px-3.5 py-2 rounded-xl text-xs mb-4">
+            <span>ফিল্টার চালু আছে (নির্দিষ্ট ফলাফল দেখানো হচ্ছে)</span>
+            <button type="button" onclick="resetFilters()" class="font-bold underline hover:no-underline cursor-pointer">সব দেখুন</button>
+          </div>
+
+          <!-- Transactions List Container -->
+          <div id="transactions-list" class="space-y-3 max-h-[620px] overflow-y-auto pr-1">
+            <!-- Dynamic Transaction Items Rendered Here -->
+          </div>
+        </div>
+
+      </div>
+    </main>
+
+    <!-- Footer -->
+    <footer class="border-t border-slate-200 dark:border-slate-800 py-5 text-center text-xs text-slate-500 dark:text-slate-400">
+      হিসাব খাতা &copy; <span id="footer-year"></span> — লোকাল ডাটাবেস চালিত পার্সোনাল ফাইন্যান্স ট্র্যাকার
+    </footer>
+  </div>
+
+  <!-- ========================================================= -->
+  <!-- 3. APPLICATION JAVASCRIPT LOGIC (LOCALSTORAGE DB)         -->
+  <!-- ========================================================= -->
+  <script>
+    // Storage Keys
+    const DB_KEYS = {
+      USERS: 'hisab_khata_users_v1',
+      SESSION: 'hisab_khata_session_v1',
+      TRANSACTIONS: 'hisab_khata_tx_v1',
+      THEME: 'hisab_khata_theme_v1'
+    };
+
+    // Categories Configuration
+    const CATEGORIES = {
+      expense: [
+        { id: 'food', label: 'খাবার ও বাজার', color: 'bg-orange-500' },
+        { id: 'transport', label: 'যাতায়াত ও গাড়ি ভাড়া', color: 'bg-blue-500' },
+        { id: 'rent', label: 'বাসা ভাড়া', color: 'bg-purple-500' },
+        { id: 'bills', label: 'বিদ্যুৎ, গ্যাস ও ইন্টারনেট বিল', color: 'bg-cyan-500' },
+        { id: 'shopping', label: 'কেনাকাটা ও পোশাক', color: 'bg-pink-500' },
+        { id: 'health', label: 'চিকিৎসা ও ঔষধ', color: 'bg-rose-500' },
+        { id: 'education', label: 'পড়াশোনা ও বই', color: 'bg-indigo-500' },
+        { id: 'other_exp', label: 'অন্যান্য ব্যয়', color: 'bg-slate-500' }
+      ],
+      income: [
+        { id: 'salary', label: 'বেতন (Salary)', color: 'bg-emerald-500' },
+        { id: 'business', label: 'ব্যবসা (Business)', color: 'bg-teal-500' },
+        { id: 'freelance', label: 'ফ্রিল্যান্সিং / প্রজেক্ট', color: 'bg-green-500' },
+        { id: 'gift', label: 'বোনাস / উপহার', color: 'bg-lime-500' },
+        { id: 'other_inc', label: 'অন্যান্য আয়', color: 'bg-cyan-600' }
+      ]
+    };
+
+    // Global State
+    let currentUser = null;
+
+    // ---------------------------------------------------------
+    // INITIALIZATION
+    // ---------------------------------------------------------
+    document.addEventListener('DOMContentLoaded', () => {
+      document.getElementById('footer-year').textContent = new Date().getFullYear();
+      initTheme();
+      setDefaultDate();
+      updateCategoryOptions();
+      checkAuthSession();
+    });
+
+    function initTheme() {
+      const savedTheme = localStorage.getItem(DB_KEYS.THEME);
+      if (savedTheme === 'dark' || (!savedTheme && window.matchMedia('(prefers-color-scheme: dark)').matches)) {
+        document.documentElement.classList.add('dark');
+      } else {
+        document.documentElement.classList.remove('dark');
+      }
+    }
+
+    function toggleTheme() {
+      const isDark = document.documentElement.classList.toggle('dark');
+      localStorage.setItem(DB_KEYS.THEME, isDark ? 'dark' : 'light');
+    }
+
+    function setDefaultDate() {
+      const today = new Date().toISOString().split('T')[0];
+      document.getElementById('tx-date').value = today;
+    }
+
+    // ---------------------------------------------------------
+    // TOAST & CONFIRMATION MODAL UTILITIES
+    // ---------------------------------------------------------
+    function showToast(message, type = 'success') {
+      const container = document.getElementById('toast-container');
+      const toast = document.createElement('div');
+      const colors = {
+        success: 'bg-emerald-600 text-white',
+        error: 'bg-rose-600 text-white',
+        info: 'bg-slate-800 text-white dark:bg-slate-700'
+      };
+      toast.className = `${colors[type] || colors.info} px-4 py-3 rounded-xl shadow-lg text-sm font-medium flex items-center justify-between gap-3 transform transition-all duration-300 translate-y-0 opacity-100 pointer-events-auto`;
+      toast.innerHTML = `<span>${escapeHTML(message)}</span>`;
+      container.appendChild(toast);
+
+      setTimeout(() => {
+        toast.classList.add('opacity-0', '-translate-y-2');
+        setTimeout(() => toast.remove(), 300);
+      }, 3200);
+    }
+
+    function showConfirmModal(title, message, onConfirm) {
+      const modal = document.getElementById('confirm-modal');
+      document.getElementById('confirm-title').textContent = title;
+      document.getElementById('confirm-message').textContent = message;
+      
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+
+      const cancelBtn = document.getElementById('confirm-cancel-btn');
+      const okBtn = document.getElementById('confirm-ok-btn');
+
+      const cleanup = () => {
+        modal.classList.add('hidden');
+        modal.classList.remove('flex');
+        cancelBtn.onclick = null;
+        okBtn.onclick = null;
+      };
+
+      cancelBtn.onclick = cleanup;
+      okBtn.onclick = () => {
+        cleanup();
+        onConfirm();
+      };
+    }
+
+    // ---------------------------------------------------------
+    // LOCAL DATABASE HELPERS
+    // ---------------------------------------------------------
+    function getUsers() {
+      try {
+        return JSON.parse(localStorage.getItem(DB_KEYS.USERS)) || [];
+      } catch {
+        return [];
+      }
+    }
+
+    function saveUsers(users) {
+      localStorage.setItem(DB_KEYS.USERS, JSON.stringify(users));
+    }
+
+    function getAllTransactions() {
+      try {
+        return JSON.parse(localStorage.getItem(DB_KEYS.TRANSACTIONS)) || [];
+      } catch {
+        return [];
+      }
+    }
+
+    function saveAllTransactions(txList) {
+      localStorage.setItem(DB_KEYS.TRANSACTIONS, JSON.stringify(txList));
+    }
+
+    function getUserTransactions() {
+      if (!currentUser) return [];
+      return getAllTransactions().filter(tx => tx.userId === currentUser.id);
+    }
+
+    // ---------------------------------------------------------
+    // AUTHENTICATION SYSTEM
+    // ---------------------------------------------------------
+    function switchAuthTab(tab) {
+      const loginForm = document.getElementById('login-form');
+      const regForm = document.getElementById('register-form');
+      const tabLogin = document.getElementById('tab-login');
+      const tabReg = document.getElementById('tab-register');
+
+      const activeClasses = ['bg-white', 'dark:bg-slate-900', 'text-emerald-600', 'dark:text-emerald-400', 'shadow-sm'];
+      const inactiveClasses = ['text-slate-600', 'dark:text-slate-400'];
+
+      if (tab === 'login') {
+        loginForm.classList.remove('hidden');
+        regForm.classList.add('hidden');
+        tabLogin.classList.add(...activeClasses);
+        tabLogin.classList.remove(...inactiveClasses);
+        tabReg.classList.remove(...activeClasses);
+        tabReg.classList.add(...inactiveClasses);
+      } else {
+        regForm.classList.remove('hidden');
+        loginForm.classList.add('hidden');
+        tabReg.classList.add(...activeClasses);
+        tabReg.classList.remove(...inactiveClasses);
+        tabLogin.classList.remove(...activeClasses);
+        tabLogin.classList.add(...inactiveClasses);
+      }
+    }
+
+    function handleRegister(e) {
+      e.preventDefault();
+      const name = document.getElementById('reg-name').value.trim();
+      const username = document.getElementById('reg-username').value.trim().toLowerCase();
+      const password = document.getElementById('reg-password').value;
+
+      if (!name || !username || !password) return;
+
+      const users = getUsers();
+      if (users.some(u => u.username === username)) {
+        showToast('এই ইউজারনেমটি ইতিমধ্যে ব্যবহৃত হয়েছে!', 'error');
+        return;
+      }
+
+      const newUser = {
+        id: 'user_' + Date.now(),
+        name,
+        username,
+        password // Stored locally for client-side demo auth
+      };
+
+      users.push(newUser);
+      saveUsers(users);
+      setSession(newUser);
+      showToast('অ্যাকাউন্ট সফলভাবে তৈরি হয়েছে!');
+    }
+
+    function handleLogin(e) {
+      e.preventDefault();
+      const username = document.getElementById('login-username').value.trim().toLowerCase();
+      const password = document.getElementById('login-password').value;
+
+      const users = getUsers();
+      const matchedUser = users.find(u => u.username === username && u.password === password);
+
+      if (!matchedUser) {
+        showToast('ইউজারনেম বা পাসওয়ার্ড সঠিক নয়!', 'error');
+        return;
+      }
+
+      setSession(matchedUser);
+      showToast(`স্বাগতম, ${matchedUser.name}!`);
+    }
+
+    function loginWithDemoAccount() {
+      const users = getUsers();
+      let demoUser = users.find(u => u.username === 'demo');
+
+      if (!demoUser) {
+        demoUser = {
+          id: 'user_demo_default',
+          name: 'ডেমো ইউজার',
+          username: 'demo',
+          password: '1234'
+        };
+        users.push(demoUser);
+        saveUsers(users);
+
+        // Seed sample transactions for the demo user
+        const today = new Date().toISOString().split('T')[0];
+        const allTx = getAllTransactions();
+        const sampleTx = [
+          { id: 'tx_1', userId: demoUser.id, type: 'income', title: 'মাসিক বেতন', amount: 35000, category: 'বেতন (Salary)', date: today },
+          { id: 'tx_2', userId: demoUser.id, type: 'expense', title: 'বাসা ভাড়া পরিশোধ', amount: 12000, category: 'বাসা ভাড়া', date: today },
+          { id: 'tx_3', userId: demoUser.id, type: 'expense', title: 'সাপ্তাহিক কাঁচাবাজার', amount: 2450, category: 'খাবার ও বাজার', date: today },
+          { id: 'tx_4', userId: demoUser.id, type: 'income', title: 'ফ্রিল্যান্স ওয়েবসাইট ডিজাইন', amount: 8500, category: 'ফ্রিল্যান্সিং / প্রজেক্ট', date: today },
+          { id: 'tx_5', userId: demoUser.id, type: 'expense', title: 'ইন্টারনেট ও বিদ্যুৎ বিল', amount: 1850, category: 'বিদ্যুৎ, গ্যাস ও ইন্টারনেট বিল', date: today }
+        ];
+        saveAllTransactions([...allTx, ...sampleTx]);
+      }
+
+      setSession(demoUser);
+      showToast('ডেমো অ্যাকাউন্টে প্রবেশ করেছেন!');
+    }
+
+    function setSession(user) {
+      currentUser = { id: user.id, name: user.name, username: user.username };
+      localStorage.setItem(DB_KEYS.SESSION, JSON.stringify(currentUser));
+      checkAuthSession();
+    }
+
+    function handleLogout() {
+      localStorage.removeItem(DB_KEYS.SESSION);
+      currentUser = null;
+      document.getElementById('login-form').reset();
+      document.getElementById('register-form').reset();
+      checkAuthSession();
+      showToast('সফলভাবে লগআউট হয়েছেন।', 'info');
+    }
+
+    function checkAuthSession() {
+      try {
+        const sessionData = JSON.parse(localStorage.getItem(DB_KEYS.SESSION));
+        if (sessionData && sessionData.id) {
+          currentUser = sessionData;
+          document.getElementById('auth-view').classList.add('hidden');
+          document.getElementById('app-view').classList.remove('hidden');
+          document.getElementById('header-user-greeting').textContent = `স্বাগতম, ${currentUser.name}`;
+          renderDashboard();
+          return;
+        }
+      } catch (e) {
+        console.error(e);
+      }
+
+      document.getElementById('auth-view').classList.remove('hidden');
+      document.getElementById('app-view').classList.add('hidden');
+    }
+
+    // ---------------------------------------------------------
+    // TRANSACTIONS CRUD & CATEGORY LOGIC
+    // ---------------------------------------------------------
+    function updateCategoryOptions() {
+      const selectedType = document.querySelector('input[name="tx-type"]:checked').value;
+      const categorySelect = document.getElementById('tx-category');
+      const options = CATEGORIES[selectedType] || [];
+
+      categorySelect.innerHTML = options
+        .map(cat => `<option value="${escapeHTML(cat.label)}">${escapeHTML(cat.label)}</option>`)
+        .join('');
+    }
+
+    function handleAddTransaction(e) {
+      e.preventDefault();
+      if (!currentUser) return;
+
+      const type = document.querySelector('input[name="tx-type"]:checked').value;
+      const title = document.getElementById('tx-title').value.trim();
+      const amount = parseFloat(document.getElementById('tx-amount').value);
+      const date = document.getElementById('tx-date').value;
+      const category = document.getElementById('tx-category').value;
+
+      if (!title || isNaN(amount) || amount <= 0 || !date) {
+        showToast('অনুগ্রহ করে সঠিক তথ্য দিন।', 'error');
+        return;
+      }
+
+      const newTx = {
+        id: 'tx_' + Date.now() + '_' + Math.random().toString(36).substring(2, 6),
+        userId: currentUser.id,
+        type,
+        title,
+        amount,
+        category,
+        date
+      };
+
+      const allTx = getAllTransactions();
+      allTx.unshift(newTx);
+      saveAllTransactions(allTx);
+
+      // Reset inputs except date & type
+      document.getElementById('tx-title').value = '';
+      document.getElementById('tx-amount').value = '';
+
+      renderDashboard();
+      showToast(type === 'income' ? 'আয়ের হিসাব যোগ হয়েছে!' : 'ব্যয়ের হিসাব যোগ হয়েছে!');
+    }
+
+    function deleteTransaction(txId) {
+      showConfirmModal(
+        'লেনদেন মুছে ফেলুন',
+        'আপনি কি নিশ্চিতভাবে এই হিসাবটি স্থায়ীভাবে মুছে ফেলতে চান?',
+        () => {
+          const allTx = getAllTransactions();
+          const updated = allTx.filter(tx => tx.id !== txId);
+          saveAllTransactions(updated);
+          renderDashboard();
+          showToast('হিসাবটি মুছে ফেলা হয়েছে।', 'info');
+        }
+      );
+    }
+
+    // ---------------------------------------------------------
+    // RENDER DASHBOARD, FILTERS & ANALYTICS
+    // ---------------------------------------------------------
+    function resetFilters() {
+      document.getElementById('filter-search').value = '';
+      document.getElementById('filter-type').value = 'all';
+      document.getElementById('filter-month').value = '';
+      renderDashboard();
+    }
+
+    function renderDashboard() {
+      const userTx = getUserTransactions();
+
+      // Get Filter Values
+      const searchQuery = document.getElementById('filter-search').value.trim().toLowerCase();
+      const typeFilter = document.getElementById('filter-type').value;
+      const monthFilter = document.getElementById('filter-month').value; // YYYY-MM
+
+      const isFiltered = searchQuery !== '' || typeFilter !== 'all' || monthFilter !== '';
+      const resetBar = document.getElementById('filter-reset-bar');
+      if (isFiltered) {
+        resetBar.classList.remove('hidden');
+        resetBar.classList.add('flex');
+      } else {
+        resetBar.classList.add('hidden');
+        resetBar.classList.remove('flex');
+      }
+
+      // Filter transactions
+      const filteredTx = userTx
+        .filter(tx => {
+          const matchesSearch =
+            tx.title.toLowerCase().includes(searchQuery) ||
+            tx.category.toLowerCase().includes(searchQuery);
+          const matchesType = typeFilter === 'all' || tx.type === typeFilter;
+          const matchesMonth = !monthFilter || tx.date.startsWith(monthFilter);
+          return matchesSearch && matchesType && matchesMonth;
+        })
+        .sort((a, b) => new Date(b.date) - new Date(a.date));
+
+      // Calculate Summary Totals (Based on month filter if active, otherwise all time)
+      const summarySource = monthFilter
+        ? userTx.filter(tx => tx.date.startsWith(monthFilter))
+        : userTx;
+
+      let totalIncome = 0;
+      let incomeCount = 0;
+      let totalExpense = 0;
+      let expenseCount = 0;
+
+      summarySource.forEach(tx => {
+        if (tx.type === 'income') {
+          totalIncome += Number(tx.amount);
+          incomeCount++;
+        } else {
+          totalExpense += Number(tx.amount);
+          expenseCount++;
+        }
+      });
+
+      const balance = totalIncome - totalExpense;
+
+      // Update Summary DOM
+      document.getElementById('summary-balance').textContent = formatBDT(balance);
+      document.getElementById('summary-income').textContent = formatBDT(totalIncome);
+      document.getElementById('summary-expense').textContent = formatBDT(totalExpense);
+      document.getElementById('summary-income-count').textContent = `${toBengaliDigits(incomeCount)} টি আয়ের এন্ট্রি`;
+      document.getElementById('summary-expense-count').textContent = `${toBengaliDigits(expenseCount)} টি ব্যয়ের এন্ট্রি`;
+      document.getElementById('summary-period-label').textContent = monthFilter
+        ? `নির্বাচিত মাস (${monthFilter}) অনুযায়ী`
+        : 'সর্বমোট হিসাব অনুযায়ী';
+
+      // Render Transaction List
+      renderTransactionList(filteredTx);
+
+      // Render Category Analytics (Expenses)
+      renderCategoryAnalytics(summarySource, totalExpense);
+    }
+
+    function renderTransactionList(transactions) {
+      const container = document.getElementById('transactions-list');
+      document.getElementById('filtered-count-badge').textContent = `মোট ${toBengaliDigits(transactions.length)} টি লেনদেন`;
+
+      if (transactions.length === 0) {
+        container.innerHTML = `
+          <div class="text-center py-12 px-4 border-2 border-dashed border-slate-200 dark:border-slate-800 rounded-2xl">
+            <svg class="w-12 h-12 text-slate-300 dark:text-slate-600 mx-auto mb-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/>
+            </svg>
+            <p class="text-slate-600 dark:text-slate-400 font-medium">কোনো লেনদেনের তথ্য পাওয়া যায়নি</p>
+            <p class="text-xs text-slate-400 dark:text-slate-500 mt-1">বাম পাশের ফর্ম থেকে নতুন আয় বা ব্যয় যোগ করুন।</p>
+          </div>
+        `;
+        return;
+      }
+
+      container.innerHTML = transactions.map(tx => {
+        const isIncome = tx.type === 'income';
+        const sign = isIncome ? '+' : '-';
+        const amountColor = isIncome
+          ? 'text-emerald-600 dark:text-emerald-400'
+          : 'text-rose-600 dark:text-rose-400';
+        const badgeBg = isIncome
+          ? 'bg-emerald-50 text-emerald-700 dark:bg-emerald-950/70 dark:text-emerald-300'
+          : 'bg-rose-50 text-rose-700 dark:bg-rose-950/70 dark:text-rose-300';
+        const iconBg = isIncome
+          ? 'bg-emerald-100 text-emerald-600 dark:bg-emerald-900/50 dark:text-emerald-400'
+          : 'bg-rose-100 text-rose-600 dark:bg-rose-900/50 dark:text-rose-400';
+
+        return `
+          <div class="group flex items-center justify-between gap-3 p-3.5 rounded-xl border border-slate-100 dark:border-slate-800/80 bg-slate-50/70 dark:bg-slate-800/40 hover:bg-white dark:hover:bg-slate-800 transition">
+            <div class="flex items-center gap-3.5 min-w-0">
+              <div class="w-10 h-10 rounded-xl ${iconBg} flex items-center justify-center shrink-0">
+                ${isIncome
+                  ? '<svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 11l5-5m0 0l5 5m-5-5v12"/></svg>'
+                  : '<svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 13l-5 5m0 0l-5-5m5 5V6"/></svg>'
+                }
+              </div>
+              <div class="min-w-0">
+                <h4 class="font-semibold text-slate-900 dark:text-white text-sm sm:text-base truncate">${escapeHTML(tx.title)}</h4>
+                <div class="flex flex-wrap items-center gap-2 mt-1">
+                  <span class="text-[11px] font-medium px-2 py-0.5 rounded-md ${badgeBg}">${escapeHTML(tx.category)}</span>
+                  <span class="text-xs text-slate-400 font-num">${formatDateDisplay(tx.date)}</span>
+                </div>
+              </div>
+            </div>
+
+            <div class="flex items-center gap-3 shrink-0">
+              <span class="font-bold font-num text-sm sm:text-base ${amountColor}">
+                ${sign} ${formatBDT(tx.amount)}
+              </span>
+              <button type="button" onclick="deleteTransaction('${tx.id}')" title="মুছে ফেলুন" class="p-1.5 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/60 transition cursor-pointer">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/>
+                </svg>
+              </button>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function renderCategoryAnalytics(transactions, totalExpense) {
+      const container = document.getElementById('analytics-container');
+      const expenses = transactions.filter(tx => tx.type === 'expense');
+
+      if (expenses.length === 0 || totalExpense <= 0) {
+        container.innerHTML = `<p class="text-xs text-slate-400 dark:text-slate-500 text-center py-4">বিশ্লেষণ দেখার জন্য এখনো কোনো ব্যয়ের হিসাব নেই।</p>`;
+        return;
+      }
+
+      // Group expenses by category
+      const categoryTotals = {};
+      expenses.forEach(tx => {
+        categoryTotals[tx.category] = (categoryTotals[tx.category] || 0) + Number(tx.amount);
+      });
+
+      const sortedCategories = Object.entries(categoryTotals)
+        .sort((a, b) => b[1] - a[1]);
+
+      const barColors = [
+        'bg-rose-500', 'bg-amber-500', 'bg-indigo-500',
+        'bg-cyan-500', 'bg-purple-500', 'bg-emerald-500', 'bg-slate-500'
+      ];
+
+      container.innerHTML = sortedCategories.map(([catName, amount], idx) => {
+        const percentage = Math.round((amount / totalExpense) * 100);
+        const colorClass = barColors[idx % barColors.length];
+
+        return `
+          <div>
+            <div class="flex justify-between text-xs font-medium mb-1">
+              <span class="text-slate-700 dark:text-slate-300 truncate pr-2">${escapeHTML(catName)}</span>
+              <span class="font-num text-slate-600 dark:text-slate-400 shrink-0">${formatBDT(amount)} (${percentage}%)</span>
+            </div>
+            <div class="w-full h-2 bg-slate-100 dark:bg-slate-800 rounded-full overflow-hidden">
+              <div class="h-full ${colorClass} rounded-full transition-all duration-500" style="width: ${percentage}%"></div>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    // ---------------------------------------------------------
+    // BACKUP & RESTORE (CSV & JSON)
+    // ---------------------------------------------------------
+    function exportCSV() {
+      const userTx = getUserTransactions();
+      if (userTx.length === 0) {
+        showToast('ডাউনলোড করার মতো কোনো তথ্য নেই!', 'error');
+        return;
+      }
+
+      const headers = ['Date', 'Type', 'Category', 'Title', 'Amount (BDT)'];
+      const rows = userTx.map(tx => [
+        tx.date,
+        tx.type === 'income' ? 'Income' : 'Expense',
+        `"${tx.category.replace(/"/g, '""')}"`,
+        `"${tx.title.replace(/"/g, '""')}"`,
+        tx.amount
+      ]);
+
+      // Add BOM (\uFEFF) so Excel renders Bengali Unicode characters properly
+      const csvContent = '\uFEFF' + [headers.join(','), ...rows.map(r => r.join(','))].join('\n');
+      const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+      triggerDownload(blob, `hisab_khata_${currentUser.username}_${new Date().toISOString().slice(0, 10)}.csv`);
+      showToast('CSV ফাইল ডাউনলোড হয়েছে!');
+    }
+
+    function exportJSON() {
+      const userTx = getUserTransactions();
+      const backupPayload = {
+        app: 'Hisab Khata',
+        exportedAt: new Date().toISOString(),
+        user: currentUser.username,
+        transactions: userTx
+      };
+
+      const blob = new Blob([JSON.stringify(backupPayload, null, 2)], { type: 'application/json' });
+      triggerDownload(blob, `hisab_khata_backup_${currentUser.username}_${new Date().toISOString().slice(0, 10)}.json`);
+      showToast('JSON ব্যাকআপ ডাউনলোড হয়েছে!');
+    }
+
+    function importJSON(event) {
+      const file = event.target.files[0];
+      if (!file || !currentUser) return;
+
+      const reader = new FileReader();
+      reader.onload = function(e) {
+        try {
+          const parsed = JSON.parse(e.target.result);
+          const importedTx = Array.isArray(parsed) ? parsed : parsed.transactions;
+
+          if (!Array.isArray(importedTx)) {
+            throw new Error('Invalid format');
+          }
+
+          const allTx = getAllTransactions();
+          const existingIds = new Set(allTx.map(t => t.id));
+          let addedCount = 0;
+
+          importedTx.forEach(item => {
+            if (item.title && item.amount && item.type && item.date) {
+              const txId = item.id && !existingIds.has(item.id)
+                ? item.id
+                : 'tx_' + Date.now() + '_' + Math.random().toString(36).substring(2, 7);
+
+              allTx.push({
+                id: txId,
+                userId: currentUser.id, // Assign to currently logged in user
+                type: item.type === 'income' ? 'income' : 'expense',
+                title: String(item.title),
+                amount: Number(item.amount),
+                category: String(item.category || 'অন্যান্য'),
+                date: String(item.date)
+              });
+              addedCount++;
+            }
+          });
+
+          saveAllTransactions(allTx);
+          renderDashboard();
+          showToast(`সফলভাবে ${toBengaliDigits(addedCount)} টি হিসাব রিস্টোর হয়েছে!`);
+        } catch (err) {
+          showToast('সঠিক ব্যাকআপ JSON ফাইল নির্বাচন করুন!', 'error');
+        } finally {
+          event.target.value = '';
+        }
+      };
+      reader.readAsText(file);
+    }
+
+    function triggerDownload(blob, filename) {
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+    }
+
+    // ---------------------------------------------------------
+    // FORMATTING & SECURITY HELPERS
+    // ---------------------------------------------------------
+    function formatBDT(num) {
+      const val = Number(num) || 0;
+      return '৳ ' + val.toLocaleString('en-IN', {
+        minimumFractionDigits: val % 1 === 0 ? 0 : 2,
+        maximumFractionDigits: 2
+      });
+    }
+
+    function formatDateDisplay(isoDate) {
+      if (!isoDate) return '';
+      const parts = isoDate.split('-');
+      if (parts.length !== 3) return isoDate;
+      return `${parts[2]}/${parts[1]}/${parts[0]}`;
+    }
+
+    function toBengaliDigits(number) {
+      const bnDigits = ['০', '১', '২', '৩', '৪', '৫', '৬', '৭', '৮', '৯'];
+      return String(number).replace(/\d/g, d => bnDigits[d]);
+    }
+
+    function escapeHTML(str) {
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#039;');
+    }
+  </script>
+</body>
+</html>
